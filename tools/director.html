@@ -1,0 +1,40 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><link rel="icon" href="data:,"><title>Yunqi · Shot Lab</title></head>
+<body style="margin:0;background:#000">
+<main id="stage" style="position:absolute;inset:0;overflow:hidden"></main>
+<script type="module">
+import sample from '../src/sample.json'
+import { createViewer } from '../src/viewer'
+import { loadStudio } from '../src/studio'
+const host=document.querySelector('main')
+const state={blocks:sample,mode:'overview',selected:null,floor:0,route:null,night:true,collapsed:true}
+const studio=await loadStudio()
+const noop=()=>{}
+const viewer=createViewer({host,onSelect:noop,onStop:noop,onFloor:noop,onUnit:noop,onWarning:console.error},state,studio,true)
+const canvas=host.querySelector('canvas')
+const contact=document.createElement('canvas')
+const brush=contact.getContext('2d')
+let last=-1
+window.take=(pose,fmt='image/png',quality=.97)=>{
+  viewer.capture(pose)
+  return canvas.toDataURL(fmt,quality).split(',')[1]
+}
+window.sheet=(poses,cols,sw,sh)=>{
+  const rows=Math.ceil(poses.length/cols)
+  contact.width=cols*sw
+  contact.height=rows*sh
+  brush.imageSmoothingQuality='high'
+  poses.forEach((p,i)=>{
+    viewer.capture(p)
+    const x=(i%cols)*sw,y=Math.floor(i/cols)*sh
+    brush.drawImage(canvas,x,y,sw,sh)
+    brush.fillStyle='#01142fdb'
+    brush.fillRect(x+4,y+4,53,21)
+    brush.fillStyle='#fff'
+    brush.font='13px Arial'
+    brush.fillText(p.name??String(i+1),x+10,y+19)
+  })
+  return contact.toDataURL('image/jpeg',.96).split(',')[1]
+}
+window.ready=true
+</script></body></html>
